@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browser DJ — معاينة تفاعلية</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:#0f0f14;color:#eee;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+  h1{font-size:28px;margin-bottom:6px}
+  h1 span{color:#8b7cff}
+  .sub{color:#999;margin-bottom:24px;font-size:14px}
+  .wrap{display:flex;gap:32px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .phone{width:340px;height:680px;background:#1a1a22;border-radius:36px;border:3px solid #333;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.6);flex-shrink:0}
+  .notch{height:26px;background:#000;display:flex;justify-content:center;align-items:center}
+  .notch i{width:90px;height:16px;background:#222;border-radius:10px;display:block}
+  .topbar{background:#23232e;padding:10px 12px;display:flex;align-items:center;gap:8px}
+  .addr{flex:1;background:#2e2e3a;border-radius:24px;padding:9px 14px;font-size:13px;color:#ccc;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .addr:hover{background:#383846}
+  .iconbtn{background:none;border:none;color:#ddd;font-size:18px;cursor:pointer;padding:4px}
+  .iconbtn:hover{color:#8b7cff}
+  .progress{height:3px;background:transparent}
+  .progress i{display:block;height:100%;background:#8b7cff;width:0;transition:width .3s}
+  .page{flex:1;background:#fff;color:#222;overflow:hidden;position:relative}
+  .page iframe{width:100%;height:100%;border:none}
+  .home{position:absolute;inset:0;background:linear-gradient(160deg,#f7f7fb,#eceafc);display:flex;flex-direction:column;align-items:center;padding:28px 20px;overflow-y:auto}
+  .logo{width:76px;height:76px;border-radius:50%;background:#6c4cf1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;margin-bottom:10px}
+  .home h2{color:#222;font-size:20px}
+  .home p{color:#888;font-size:12px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
+  .tile{text-align:center;cursor:pointer}
+  .tile .c{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-weight:700;color:#6c4cf1;margin:0 auto 5px;font-size:18px}
+  .tile span{font-size:11px;color:#555}
+  .tile:hover .c{background:#6c4cf1;color:#fff}
+  .bottombar{background:#23232e;padding:8px 6px;display:flex;justify-content:space-around}
+  .bottombar button{background:none;border:none;color:#ddd;font-size:19px;cursor:pointer;padding:6px 10px;border-radius:10px}
+  .bottombar button:hover{background:#2e2e3a;color:#8b7cff}
+  .bottombar button:disabled{opacity:.3;cursor:default}
+  .panel{width:320px;background:#1a1a22;border-radius:20px;padding:20px;border:1px solid #2a2a35}
+  .panel h3{margin-bottom:14px;font-size:16px}
+  .panel h3 span{color:#8b7cff}
+  .feat{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #26262f;font-size:13px;align-items:flex-start}
+  .feat:last-child{border:none}
+  .feat b{color:#fff}
+  .feat small{color:#999;display:block;margin-top:2px;line-height:1.5}
+  .feat .ic{font-size:20px;flex-shrink:0}
+  .btn{display:inline-block;background:#6c4cf1;color:#fff;border:none;padding:11px 22px;border-radius:24px;font-size:14px;cursor:pointer;margin-top:16px;width:100%;text-align:center}
+  .btn:hover{background:#7d63f5}
+  .btn.ghost{background:transparent;border:1px solid #444;color:#ccc}
+  .tabsbar{display:none;background:#14141c;padding:12px;flex-wrap:wrap;gap:8px}
+  .tabchip{background:#2e2e3a;border-radius:10px;padding:8px 12px;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .tabchip.active{background:#6c4cf1;color:#fff}
+  .tabchip .x{opacity:.7}
+  .menu{display:none;background:#23232e;border-top:1px solid #333;padding:10px}
+  .menu button{display:flex;width:100%;gap:12px;background:none;border:none;color:#ddd;padding:11px 10px;font-size:14px;cursor:pointer;border-radius:10px;text-align:right}
+  .menu button:hover{background:#2e2e3a}
+  .private-badge{display:none;background:#222;color:#fff;font-size:11px;padding:4px 10px;border-radius:12px;margin-right:6px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#2e2e3a;color:#fff;padding:12px 22px;border-radius:24px;font-size:14px;transition:transform .3s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:760px){.wrap{flex-direction:column;align-items:center}.panel{width:340px}}
+</style>
+</head>
+<body>
+<h1>Browser <span>DJ</span> 🕶</h1>
+<p class="sub">معاينة تفاعلية لشكل التطبيق — جرّب شريط العنوان والتبويبات والوضع الخاص والقائمة</p>
+
+<div class="wrap">
+  <!-- Phone -->
+  <div class="phone">
+    <div class="notch"><i></i></div>
+    <div class="topbar">
+      <span class="private-badge" id="privBadge">🕶 خاص</span>
+      <div class="addr" id="addrBar" onclick="focusAddr()">🔍 <span id="addrText">https://www.google.com</span></div>
+      <button class="iconbtn" onclick="toggleTabs()" title="التبويبات">▦ <span id="tabCount">1</span></button>
+      <button class="iconbtn" onclick="toggleMenu()" title="القائمة">⋮</button>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="tabsbar" id="tabsBar"></div>
+    <div class="page" id="page">
+      <div class="home" id="homePage">
+        <div class="logo">DJ</div>
+        <h2>Browser DJ</h2>
+        <p>خاص • سريع • لك وحدك</p>
+        <div class="grid" id="grid"></div>
+        <p style="margin-top:22px;font-size:12px;color:#999">🕶 الوضع الخاص لا يحفظ شيئاً على هذا الجهاز</p>
+      </div>
+      <iframe id="frame" style="display:none" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+    <div class="menu" id="menu">
+      <button onclick="newTab(false)">➕ تبويب جديد</button>
+      <button onclick="newTab(true)">🕶 تبويب خاص جديد</button>
+      <button onclick="togglePrivate()">👁 <span id="privLabel">الوضع الخاص: إيقاف</span></button>
+      <button onclick="toast('تمت مشاركة الصفحة 📤')">📤 مشاركة الصفحة</button>
+      <button onclick="toast('🛡 تم حظر 12 إعلاناً ومتتبعاً')">🛡 حظر الإعلانات: مفعّل</button>
+      <button onclick="toast('الإعدادات في التطبيق الكامل ⚙️')">⚙️ الإعدادات</button>
+    </div>
+    <div class="bottombar">
+      <button id="backBtn" disabled onclick="goBack()">←</button>
+      <button id="fwdBtn" disabled onclick="goFwd()">→</button>
+      <button onclick="reload()">⟳</button>
+      <button onclick="goHome()">⌂</button>
+      <button id="starBtn" onclick="toggleStar()">☆</button>
+      <button onclick="newTab(false)">＋</button>
+    </div>
+  </div>
+
+  <!-- Side panel -->
+  <div class="panel">
+    <h3>✨ ماذا يفعل <span>Browser DJ</span>؟</h3>
+    <div class="feat"><span class="ic">🌐</span><div><b>تصفح كامل</b><small>WebView حقيقي مع JavaScript ورفع ملفات وكاميرا</small></div></div>
+    <div class="feat"><span class="ic">🗂</span><div><b>تبويبات متعددة</b><small>افتح عشرات الصفحات وتنقّل بينها بضغطة</small></div></div>
+    <div class="feat"><span class="ic">🕶</span><div><b>وضع خاص حقيقي</b><small>لا سجل، لا كوكيز دائمة، لا كاش — يختفي كل شيء</small></div></div>
+    <div class="feat"><span class="ic">🛡</span><div><b>حظر إعلانات</b><small>قائمة حظر مدمجة ضد الإعلانات والمتتبعات</small></div></div>
+    <div class="feat"><span class="ic">🔖</span><div><b>علامات وسجل</b><small>احفظ صفحاتك وابحث في سجل تصفحك فوراً</small></div></div>
+    <div class="feat"><span class="ic">⬇</span><div><b>تنزيلات</b><small>حمّل الملفات عبر DownloadManager مع إشعارات</small></div></div>
+    <button class="btn" onclick="toast('📥 حمّل الكود من GitHub وابنه في Android Studio')">📥 احصل على الكود الكامل</button>
+    <button class="btn ghost" onclick="toast('ℹ️ افتح المشروع في Android Studio ثم Run ▶')">ℹ️ كيف أبنيه؟</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sites=[
+  {n:'YouTube',u:'https://www.youtube.com',c:'#f00'},
+  {n:'Google',u:'https://www.google.com',c:'#4285f4'},
+  {n:'Wikipedia',u:'https://www.wikipedia.org',c:'#333'},
+  {n:'GitHub',u:'https://github.com',c:'#24292e'},
+  {n:'X',u:'https://x.com',c:'#000'},
+  {n:'Instagram',u:'https://www.instagram.com',c:'#e1306c'},
+  {n:'ChatGPT',u:'https://chat.openai.com',c:'#10a37f'},
+  {n:'Reddit',u:'https://www.reddit.com',c:'#ff4500'}
+];
+let tabs=[{url:'https://www.google.com',title:'Google',priv:false}];
+let active=0, privMode=false, starred=false, historyStack=[];
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function renderGrid(){$('grid').innerHTML=sites.map(s=>`<div class="tile" onclick="openSite('${s.u}','${s.n}')"><div class="c" style="color:${s.c}">${s.n[0]}</div><span>${s.n}</span></div>`).join('')}
+function renderTabs(){
+  $('tabCount').textContent=tabs.length;
+  $('tabsBar').innerHTML=tabs.map((t,i)=>`<div class="tabchip ${i===active?'active':''}" onclick="switchTab(${i})">${t.priv?'🕶 ':''}${t.title}<span class="x" onclick="event.stopPropagation();closeTab(${i})">✕</span></div>`).join('');
+}
+function openSite(url,title){
+  historyStack.push(tabs[active].url);
+  tabs[active].url=url; tabs[active].title=title||url;
+  $('addrText').textContent=url;
+  $('homePage').style.display='none';
+  const f=$('frame'); f.style.display='block'; f.src=url;
+  $('prog').style.width='70%'; setTimeout(()=>$('prog').style.width='100%',600); setTimeout(()=>$('prog').style.width='0',1200);
+  $('backBtn').disabled=historyStack.length===0;
+  renderTabs();
+}
+function goHome(){$('homePage').style.display='flex';$('frame').style.display='none';$('addrText').textContent='https://www.google.com';tabs[active].url='https://www.google.com';renderTabs()}
+function goBack(){const u=historyStack.pop();if(u)openSite(u)}
+function goFwd(){toast('لا توجد صفحة للأمام')}
+function reload(){toast('⟳ إعادة تحميل…');$('prog').style.width='60%';setTimeout(()=>$('prog').style.width='0',900)}
+function newTab(priv){
+  tabs.push({url:'https://www.google.com',title:'New Tab',priv:priv||privMode});
+  active=tabs.length-1; renderTabs(); goHome(); toggleTabs(true);
+  toast(priv||privMode?'🕶 تم فتح تبويب خاص':'➕ تبويب جديد');
+}
+function switchTab(i){active=i;$('addrText').textContent=tabs[i].url;renderTabs();if(tabs[i].url==='https://www.google.com')goHome();else openSite(tabs[i].url,tabs[i].title)}
+function closeTab(i){tabs.splice(i,1);if(!tabs.length)tabs=[{url:'https://www.google.com',title:'Google',priv:false}];active=Math.max(0,active-1);renderTabs();switchTab(active)}
+function toggleTabs(force){const b=$('tabsBar');b.style.display=(force===true||b.style.display!=='flex')?'flex':'none'}
+function toggleMenu(){const m=$('menu');m.style.display=m.style.display==='block'?'none':'block'}
+function togglePrivate(){privMode=!privMode;$('privBadge').style.display=privMode?'inline-block':'none';$('privLabel').textContent='الوضع الخاص: '+(privMode?'تشغيل 🕶':'إيقاف');toast(privMode?'🕶 الوضع الخاص مفعّل — لن يُحفظ شيء':'الوضع الخاص متوقف')}
+function toggleStar(){starred=!starred;$('starBtn').textContent=starred?'★':'☆';$('starBtn').style.color=starred?'#ffc107':'';toast(starred?'🔖 تمت إضافة علامة مرجعية':'تمت إزالة العلامة')}
+function focusAddr(){const u=prompt('أدخل عنواناً أو كلمة بحث:',tabs[active].url);if(u){const url=u.startsWith('http')?u:'https://www.google.com/search?q='+encodeURIComponent(u);openSite(url,'Search')}}
+renderGrid();renderTabs();
+</script>
+</body>
+</html>
